@@ -1,0 +1,185 @@
+id: E000025-r2
+title: Diffs instead of re-reading files across agent turns, measured with a local language model (revised version r2)
+slug: delta-context
+status: concluded
+derived_from: E000025
+techniques:
+- delta encoding of context
+- diff-based tool output
+- observation masking
+references:
+- title: 'Local-Splitter: seven tactics for reducing LLM token usage on coding-agent workloads (arXiv:2604.12301)'
+  url: https://arxiv.org/abs/2604.12301
+  reason: measurement of reduction tactics, minimal-diff context
+- title: drip-cli (diff and unchanged re-reads, docs.rs tracker source)
+  url: https://docs.rs/crate/drip-cli/0.1.1/source/src/core/tracker.rs
+  reason: open tool that returns diffs on file re-reads
+- title: 'Skip the Compressor: Coding Agents Fix More Issues When They Pick Whole Files (arXiv:2610.21073)'
+  url: https://arxiv.org/abs/2610.21073
+  reason: compressed context vs whole files
+- title: Lindenbauer et al. Observation masking vs summarization for coding agents (arXiv:2508.21433)
+  url: https://arxiv.org/abs/2508.21433
+  reason: baseline of dropping old observations
+- title: 'Context Has a Price: Adding and Removing Context for LLM Coding Agents under Prefix Caching (arXiv:2611.22238),
+    found in the 2026-12-24 search'
+  url: https://arxiv.org/pdf/2611.22238
+  reason: masks only observations of files later edited; repeated file reads are common without masking (search snippet; paper
+    not read in full)
+- title: 'CORVUS: Context Optimization and Reduction (arXiv:2607.22711), found in the 2026-12-24 search'
+  url: https://www.alphaxiv.org/abs/2607.22711.md
+  reason: argues that file-read snapshots in an append-only trajectory become stale after edits (search snippet; paper not
+    read in full)
+fields:
+- LLM tooling
+- coding agents
+hypothesis:
+  h1: 'Version 1 holds with a larger sample: showing re-reads as diffs answers questions about the current value as often
+    as full re-reads (90% bootstrap interval of the paired difference within +-5 pp) while using at most 50% of the tokens,
+    in each of four groups (24 or 48 constants, 4 or 8 turns).'
+  h0: Equivalence not shown, or tokens above 50%; reported as such.
+  preregistered_on: '2026-12-23'
+  preregistered_commit: 96a2318
+authors:
+- family-names: Gomes de Barros
+  given-names: Vinicius
+  orcid: https://orcid.org/0009-0008-5124-9603
+version: 1.0.0
+license:
+  code: MIT
+  text: CC-BY-4.0
+keywords:
+- delta encoding of context
+- diff-based tool output
+- observation masking
+- negative results
+- reproducibility
+revision_of:
+  experiment: E000025
+  reason: Equivalence within 5 pp was not shown (90% CI +0.0 to +5.8), accuracy is near the ceiling on one question type,
+    and only 10 synthetic conversations were used.
+  verdict: replicated
+  verdict_detail: tokens at most 25% of the full re-read and a positive accuracy difference in 4 of 4 groups; equivalence
+    shown in 3 of 4 (the fourth because the diff is better)
+pros:
+- Diffs answered 99.6% of current-value questions against 96.5% for full re-reads (1 920 sessions per arm) with 14-25% of
+  the tokens; version 1 is replicated
+- 'The diff layout stays at 99.6% in every group while full re-reads fall to 94.0% at 8 turns and 48 constants: the advantage
+  grows with context size'
+- Equivalence within 5 pp is shown in 3 of 4 groups; in the fourth the diff is better, not worse (+5.6 pp, 90% CI +3.8 to
+  +7.5)
+- With 48-constant files the diff beats keeping only the latest read by 6.0 and 4.8 pp (95% CIs exclude 0)
+cons:
+- Equivalence within 5 pp is not shown for 8 turns and 48 constants, because the diff is better than the full re-read, not
+  because it is worse
+- Synthetic sessions, one question type (current value of one constant), one 4-bit 7B model with greedy decoding; accuracy
+  is still above 93% in every arm, so ceiling effects remain
+- With 24 constants the latest-only layout is as accurate as the diff (diff - latest_only +1.0 and +0.4 pp, CIs include 0)
+  and cheaper (11-20% of the tokens)
+- The unchanged marker saves only 22-26% of the tokens and adds no accuracy
+potential_benefits: 'A rule for agent harnesses: return a diff, not a full copy, when an edited file is read again; keeping
+  only the latest copy is cheaper but loses accuracy as files grow'
+conclusion: 'Version 1 is replicated with 40 seeds (1 920 sessions per arm) and two file sizes: showing re-reads of an edited
+  file as diffs keeps answers about the current value at 99.6% against 96.5% for full re-reads (accuracy difference +1.7 to
+  +5.6 pp, positive in all four groups) with 14-25% of the tokens, and equivalence within 5 pp is now shown in three of the
+  four groups (not for 8 turns with 48 constants, where full re-reads fall to 94.0% and the diff is better by 5.6 pp). Unlike
+  in version 1, keeping only the latest read is not as good as the diff with larger files: at 48 constants the diff is 4.8-6.0
+  pp more accurate'
+abstract: A coding agent that edits a file and reads it again fills its context with copies of the file. Version 1 compared
+  four layouts on 240 synthetic sessions per arm and could not show equivalence within 5 pp between diffs and full re-reads.
+  We repeat it with 40 seeds and a second file size (1 920 sessions per arm, local 4-bit 7B model). Diffs answered 99.6% of
+  questions about the current value against 96.5% for full re-reads, with 14-25% of the tokens, and the difference is positive
+  in all four groups (+1.7, +2.3, +2.7, +5.6 pp); equivalence within 5 pp holds in three groups and fails only where full
+  re-reads degrade (94.0%). Unlike in version 1, keeping only the latest read is 4.8-6.0 pp worse than the diff with 48-constant
+  files, and an unchanged marker saves only 22-26% of the tokens. Version 1 is replicated; the task is still synthetic and
+  near its ceiling for the diff layout.
+concluded_on: '2026-12-24'
+findings:
+- id: F-110
+  kind: positive
+  statement: With 40 seeds (1 920 sessions per arm), two file sizes and a local 7B model, showing the first read in full and
+    later reads as diffs kept the answer about the current value at 99.6% against 96.5% for full re-reads; the difference
+    is positive in all four groups (+1.7, +2.3, +2.7 and +5.6 pp) with 25.3%, 17.0%, 22.8% and 14.2% of the tokens. Equivalence
+    within 5 pp is shown in three groups (90% CIs +0.6 to +2.9, +1.0 to +3.5, +1.2 to +4.2) and not at 8 turns with 48 constants
+    (CI +3.8 to +7.5), where full re-reads fall to 94.0% and the diff stays at 99.6%. Supersedes F-062.
+  leads_to: []
+  contradicted_by: []
+  supersedes:
+  - F-062
+- id: F-111
+  kind: mixed
+  statement: The version 1 conclusion that the diff form has no demonstrated advantage over keeping only the latest read holds
+    with 24 constants (diff - latest_only +1.0 pp [+0.0, +2.3] at 4 turns and +0.4 pp [-0.6, +1.5] at 8 turns) but not with
+    48 constants, where latest_only drops to 93.5% and 94.8% and the diff is better by +6.0 pp [+4.0, +8.3] and +4.8 pp [+2.7,
+    +6.9] (95% CIs, exploratory). Supersedes F-063.
+  leads_to: []
+  contradicted_by: []
+  supersedes:
+  - F-063
+- id: F-112
+  kind: negative
+  statement: An 'unchanged since the previous read' marker saved 22-26% of the tokens of full re-reads (73.6-78.2% of reread_full)
+    and showed no accuracy gain (-0.8, 0.0, +0.4 and -0.8 pp against full re-reads, 95% CIs include 0 or touch it), because
+    the file changed in 70% of the turns; the result of version 1 replicates in 1 920 sessions per arm. Supersedes F-064.
+  leads_to: []
+  contradicted_by: []
+  supersedes:
+  - F-064
+ers:
+  conclusion:
+    date: '2026-12-24'
+    N: 2.0
+    E: 3.5
+    R: 3.0
+    trl: 3
+    A: 2.0
+    C: 3.5
+    justification:
+      N: Diff re-reads, masking of stale observations and stale-snapshot handling already exist in open tools and recent papers
+        (a study that masks only observations of later-edited files, CORVUS on stale file snapshots); the 2026-12-24 searches
+        (snippet-level) found design notes and bug reports but no controlled comparison of diff re-reads, full re-reads and
+        latest-only on answer accuracy across file sizes, so the contribution is a measurement extension.
+      E: '1 920 paired sessions per arm (40 seeds, two file sizes, two session lengths) with 90% bootstrap CIs; version 1
+        is replicated: the diff layout uses 14-25% of the tokens and is more accurate than full re-reads in all four groups
+        (+1.7, +2.3, +2.7, +5.6 pp), equivalence within 5 pp is confirmed in three groups and not shown in the fourth only
+        because the diff is better (CI +3.8 to +7.5); synthetic sessions, one question type and one quantised 7B model limit
+        the scope.'
+      R: Pinned uv.lock, deterministic session generator, committed code, plan pushed before the first run (commit 96a2318);
+        about 4.1 h of summed run time on one consumer GPU used alone; needs a 5 GB model and a C compiler for Triton; one-command
+        script, but not run from a clean clone and vLLM output is not guaranteed bit-identical across hardware.
+      T: 'TRL 3: experimental proof of concept on synthetic sessions.'
+      A: 'Practical gain: returning a diff instead of a full copy when an edited file is read again keeps accuracy while using
+        14-25% of the tokens, but the sessions are synthetic with one question type, so the usable gain in real agent harnesses
+        is not measured.'
+      C: Context growth and stale file snapshots in coding agents are an active topic (2026 papers found in the search).
+    search_queries:
+    - coding agent file re-read return diff instead of full file context tokens accuracy edited file stale context
+    - observation masking vs diff-based context for LLM agents file edits long context accuracy degradation stale copies
+  last_commit:
+    date: '2026-12-24'
+    N: 2.0
+    E: 3.5
+    R: 3.0
+    trl: 3
+    A: 2.0
+    C: 3.5
+    justification:
+      N: Diff re-reads, masking of stale observations and stale-snapshot handling already exist in open tools and recent papers
+        (a study that masks only observations of later-edited files, CORVUS on stale file snapshots); the 2026-12-24 searches
+        (snippet-level) found design notes and bug reports but no controlled comparison of diff re-reads, full re-reads and
+        latest-only on answer accuracy across file sizes, so the contribution is a measurement extension.
+      E: '1 920 paired sessions per arm (40 seeds, two file sizes, two session lengths) with 90% bootstrap CIs; version 1
+        is replicated: the diff layout uses 14-25% of the tokens and is more accurate than full re-reads in all four groups
+        (+1.7, +2.3, +2.7, +5.6 pp), equivalence within 5 pp is confirmed in three groups and not shown in the fourth only
+        because the diff is better (CI +3.8 to +7.5); synthetic sessions, one question type and one quantised 7B model limit
+        the scope.'
+      R: Pinned uv.lock, deterministic session generator, committed code, plan pushed before the first run (commit 96a2318);
+        about 4.1 h of summed run time on one consumer GPU used alone; needs a 5 GB model and a C compiler for Triton; one-command
+        script, but not run from a clean clone and vLLM output is not guaranteed bit-identical across hardware.
+      T: 'TRL 3: experimental proof of concept on synthetic sessions.'
+      A: 'Practical gain: returning a diff instead of a full copy when an edited file is read again keeps accuracy while using
+        14-25% of the tokens, but the sessions are synthetic with one question type, so the usable gain in real agent harnesses
+        is not measured.'
+      C: Context growth and stale file snapshots in coding agents are an active topic (2026 papers found in the search).
+    search_queries:
+    - coding agent file re-read return diff instead of full file context tokens accuracy edited file stale context
+    - observation masking vs diff-based context for LLM agents file edits long context accuracy degradation stale copies

@@ -1,0 +1,20 @@
+[project]
+name = "e025-delta-context"
+version = "0.1.0"
+description = "ExperimentsAI E000025: diffs instead of re-reading files across agent turns, with a local LLM"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "vllm",
+    "tiktoken",
+    "numpy",
+    "scipy",
+    "pyyaml",
+    "huggingface_hub",
+    "ziglang",
+]
+
+[tool.uv]
+package = false
+# Triton (vLLM) compiles a helper that includes Python.h; Ubuntu's system Python has no headers without python3-dev,
+# while uv's managed Python does. This makes `uv sync` use the managed one (downloaded once, about 30 MB).
+python-preference = "only-managed"

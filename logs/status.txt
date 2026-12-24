@@ -1,0 +1,5 @@
+sync exit=0 secs=3
+smoke exit=1
+smoke-retry exit=0 secs=789
+final exit=0 secs=14073
+analyze exit=0 secs=14087

@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this experiment, please cite it as below."
+title: "E000025-r2: Diffs instead of re-reading files across agent turns, measured with a local language model (revised version r2)"
+type: dataset
+authors:
+  - family-names: "Gomes de Barros"
+    given-names: "Vinicius"
+    orcid: "https://orcid.org/0009-0008-5124-9603"
+version: "1.0.0"
+date-released: "2026-12-24"
+license: CC-BY-4.0
+repository-code: "https://github.com/TheVini/experimentsAI-E000025"
+identifiers:
+  - type: url
+    value: "https://huggingface.co/spaces/Vigomba/experimentsAI"
+    description: "Hugging Face Space listing all published experiments"
+abstract: "A coding agent that edits a file and reads it again fills its context with copies of the file. Version 1 compared four layouts on 240 synthetic sessions per arm and could not show equivalence within 5 pp between diffs and full re-reads. We repeat it with 40 seeds and a second file size (1 920 sessions per arm, local 4-bit 7B model). Diffs answered 99.6% of questions about the current value against 96.5% for full re-reads, with 14-25% of the tokens, and the difference is positive in all four groups (+1.7, +2.3, +2.7, +5.6 pp); equivalence within 5 pp holds in three groups and fails only where full re-reads degrade (94.0%). Unlike in version 1, keeping only the latest read is 4.8-6.0 pp worse than the diff with 48-constant files, and an unchanged marker saves only 22-26% of the tokens. Version 1 is replicated; the task is still synthetic and near its ceiling for the diff layout."
+keywords:
+  - "delta encoding of context"
+  - "diff-based tool output"
+  - "observation masking"
+  - "negative results"
+  - "reproducibility"
